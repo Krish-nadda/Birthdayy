@@ -988,19 +988,13 @@ body{
         <h2 class="letter-title"><span class="grad">Happy Birthday potatooooo!🎂🎂 </span></h2>
 
         <p>I hope your special day is filled with happiness, laughter, and countless beautiful moments.</p>
-
-        <p>May you always have the courage to chase your dreams, the strength to overcome every challenge, and the wisdom to take care of yourself along the way.</p>
-
-        <p>Never forget to prioritize your health, enjoy the little things in life, keep smiling, and surround yourself with people who genuinely make you happy.</p>
         <p> Thank you for being such an amazing friend! 🙏</p>
         <p> Honestly, it's hard to describe you sometimes. You're a friend, a brother, and an elder sister, all in one. I've met so many people, but you're genuinely different from everyone else. </p>
 
-        <p> People have left me when I was at my lowest and laughed at my failures, but you've always stood by me. You're like a guardian angel, always there whenever I need someone</p>  
-        <p> I might not say it often, but thank you for everything—for supporting me, listening to my nonsense, and never making me feel alone.</p>  
-        <p>And most importantly, thank you for making a friend out of a weirdo like me. 😇❤️ </p>  
-        <p> I'm genuinely lucky to have you in my life. Never change! At the end.</p>  
-        <p>Wishing you good health, peace, success, and endless happiness in everything you do.</p>
-
+        <p> People have left me when I was at my lowest and laughed at my failures, but you've always stood by me. You're like a guardian angel, always there whenever I need someone</p>
+        <p> I might not say it often, but thank you for everything—for supporting me, listening to my nonsense, and never making me feel alone.</p>
+        <p>And most importantly, thank you for making a friend out of a weirdo like me. 😇❤️ </p>
+        <p> I'm genuinely lucky to have you in my life. Never change! At the end.</p>
         <p>Stay happy, stay healthy, and keep being the wonderful person you are!</p>
 
         <p>Have the most amazing birthday! 🎂✨</p>
@@ -1037,10 +1031,6 @@ body{
 <script>
 /* ============================================================
    1. PHOTO DATA — 🔁 REPLACE THESE WITH HER ACTUAL PHOTOS
-   ------------------------------------------------------------
-   Just change the `src` values below (e.g. "photos/1.jpg").
-   A pretty gradient placeholder is used automatically if an
-   image fails to load.
    ============================================================ */
 const PHOTOS = [
   { src: "PHOTOS/1.jpg", caption: "After eating peet bhr biryani 😊" },
@@ -1211,7 +1201,137 @@ function confettiLoop(){
 }
 
 /* ============================================================
-   6. CANDLES BUILDER
+   6. 🎵 AUDIO ENGINE  —  Happy Birthday melody + SFX
+   ============================================================ */
+let audioCtx   = null;
+let masterGain = null;
+let muted      = false;
+
+const NOTE = {
+  G4: 392.00, A4: 440.00, B4: 493.88,
+  C5: 523.25, D5: 587.33, E5: 659.25,
+  F5: 698.46, G5: 783.99, C6: 1046.50
+};
+
+/* Happy Birthday melody: [note, beats] */
+const MELODY = [
+  ['G4',0.5], ['G4',0.5], ['A4',1], ['G4',1], ['C5',1], ['B4',2],
+  ['G4',0.5], ['G4',0.5], ['A4',1], ['G4',1], ['D5',1], ['C5',2],
+  ['G4',0.5], ['G4',0.5], ['G5',1], ['E5',1], ['C5',1], ['B4',1], ['A4',2],
+  ['F5',0.5], ['F5',0.5], ['E5',1], ['C5',1], ['D5',1], ['C5',2]
+];
+
+function initAudio(){
+  if (!audioCtx){
+    const AC = window.AudioContext || window.webkitAudioContext;
+    if (!AC) return;
+    audioCtx = new AC();
+    masterGain = audioCtx.createGain();
+    masterGain.gain.value = muted ? 0 : 1;
+    masterGain.connect(audioCtx.destination);
+  }
+  if (audioCtx.state === 'suspended'){
+    audioCtx.resume().catch(() => {});
+  }
+}
+
+function playNote(freq, time, dur, gainPeak){
+  if (!audioCtx) return;
+  gainPeak = gainPeak || 0.15;
+
+  /* main triangle tone */
+  const osc  = audioCtx.createOscillator();
+  const gain = audioCtx.createGain();
+  osc.type = 'triangle';
+  osc.frequency.setValueAtTime(freq, time);
+
+  gain.gain.setValueAtTime(0.0001, time);
+  gain.gain.exponentialRampToValueAtTime(gainPeak, time + 0.045);
+  gain.gain.exponentialRampToValueAtTime(0.0001, time + dur * 0.96);
+
+  osc.connect(gain);
+  gain.connect(masterGain);
+  osc.start(time);
+  osc.stop(time + dur + 0.12);
+
+  /* soft octave shimmer */
+  const osc2  = audioCtx.createOscillator();
+  const gain2 = audioCtx.createGain();
+  osc2.type = 'sine';
+  osc2.frequency.setValueAtTime(freq * 2, time);
+  gain2.gain.setValueAtTime(0.0001, time);
+  gain2.gain.exponentialRampToValueAtTime(gainPeak * 0.28, time + 0.05);
+  gain2.gain.exponentialRampToValueAtTime(0.0001, time + dur * 0.8);
+  osc2.connect(gain2);
+  gain2.connect(masterGain);
+  osc2.start(time);
+  osc2.stop(time + dur + 0.12);
+}
+
+function playHappyBirthday(){
+  initAudio();
+  if (!audioCtx) return;
+
+  const beat = 0.42;
+  let t = audioCtx.currentTime + 0.15;
+
+  MELODY.forEach(([note, beats]) => {
+    playNote(NOTE[note], t, beats * beat);
+    t += beats * beat;
+  });
+}
+
+function playChime(){
+  initAudio();
+  if (!audioCtx) return;
+
+  const t = audioCtx.currentTime + 0.05;
+  [NOTE.C5, NOTE.E5, NOTE.G5, NOTE.C6].forEach((f, i) => {
+    playNote(f, t + i * 0.085, 0.75, 0.10);
+  });
+}
+
+function playBlowSound(){
+  initAudio();
+  if (!audioCtx) return;
+
+  const dur = 0.75;
+  const len = Math.floor(audioCtx.sampleRate * dur);
+  const buffer = audioCtx.createBuffer(1, len, audioCtx.sampleRate);
+  const data = buffer.getChannelData(0);
+
+  for (let i = 0; i < len; i++){
+    const t = i / len;
+    data[i] = (Math.random() * 2 - 1) * Math.pow(1 - t, 1.6);
+  }
+
+  const src = audioCtx.createBufferSource();
+  src.buffer = buffer;
+
+  const filter = audioCtx.createBiquadFilter();
+  filter.type = 'bandpass';
+  filter.frequency.setValueAtTime(900, audioCtx.currentTime);
+  filter.frequency.exponentialRampToValueAtTime(220, audioCtx.currentTime + dur);
+  filter.Q.value = 0.9;
+
+  const g = audioCtx.createGain();
+  g.gain.setValueAtTime(0.28, audioCtx.currentTime);
+  g.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + dur);
+
+  src.connect(filter);
+  filter.connect(g);
+  g.connect(masterGain);
+  src.start();
+}
+
+/* Unlock audio on the very first user interaction anywhere */
+document.addEventListener('pointerdown', function unlock(){
+  initAudio();
+  document.removeEventListener('pointerdown', unlock);
+}, { once: true });
+
+/* ============================================================
+   7. CANDLES BUILDER
    ============================================================ */
 function buildCandles(){
   candlesEl.innerHTML = '';
@@ -1227,8 +1347,32 @@ function buildCandles(){
 buildCandles();
 
 /* ============================================================
-   7. GALLERY BUILDER
+   8. GALLERY BUILDER  (with graceful image fallback)
    ============================================================ */
+function makePlaceholder(seed){
+  const palettes = [
+    ['#ffd6e8', '#c9a7ff'],
+    ['#e8dcff', '#ffcf7a'],
+    ['#ffe3b8', '#ff9ec4'],
+    ['#cfe9ff', '#e8dcff']
+  ];
+  const [a, b] = palettes[seed % palettes.length];
+  const svg =
+    `<svg xmlns="http://www.w3.org/2000/svg" width="700" height="875">
+       <defs>
+         <linearGradient id="g" x1="0" y1="0" x2="1" y2="1">
+           <stop offset="0" stop-color="${a}"/>
+           <stop offset="1" stop-color="${b}"/>
+         </linearGradient>
+       </defs>
+       <rect width="700" height="875" fill="url(#g)"/>
+       <text x="50%" y="50%" font-family="serif" font-size="150"
+             fill="rgba(255,255,255,.72)" text-anchor="middle"
+             dominant-baseline="middle">♥</text>
+     </svg>`;
+  return 'data:image/svg+xml;utf8,' + encodeURIComponent(svg);
+}
+
 function buildGallery(){
   galleryEl.innerHTML = '';
   PHOTOS.forEach((item, i) => {
@@ -1240,10 +1384,7 @@ function buildGallery(){
     img.src = item.src;
     img.alt = item.caption;
     img.loading = 'lazy';
-    img.onerror = () => {
-      img.style.background = 'linear-gradient(135deg,#ffd6e8,#e8dcff,#ffe3b8)';
-      img.alt = 'Add photo: ' + item.src;
-    };
+    img.onerror = () => { img.onerror = null; img.src = makePlaceholder(i); };
 
     const cap = document.createElement('figcaption');
     cap.textContent = item.caption;
@@ -1267,7 +1408,7 @@ function revealGallery(){
 }
 
 /* ============================================================
-   8. LETTER REVEAL
+   9. LETTER REVEAL
    ============================================================ */
 function revealLetter(){
   letterEl.classList.remove('reveal');
@@ -1281,7 +1422,7 @@ function revealLetter(){
 }
 
 /* ============================================================
-   9. WISH BUBBLE HELPER
+   10. WISH BUBBLE HELPER
    ============================================================ */
 function releaseWishBubble(){
   const text = wishInput ? wishInput.value.trim() : '';
@@ -1299,19 +1440,29 @@ function releaseWishBubble(){
 }
 
 /* ============================================================
-   10. MUTE TOGGLE & BUTTON NAVIGATION
+   11. MUTE TOGGLE
    ============================================================ */
-let muted = false;
 muteBtn.addEventListener('click', () => {
   muted = !muted;
+  initAudio();
+  if (masterGain) masterGain.gain.value = muted ? 0 : 1;
   muteBtn.textContent = muted ? '🔇' : '🔊';
+  muteBtn.setAttribute('aria-label', muted ? 'Unmute sound' : 'Mute sound');
 });
 
+/* ============================================================
+   12. BUTTON NAVIGATION
+   ============================================================ */
+
+/* ---- Welcome → Cake ---- */
 openBtn.addEventListener('click', () => {
+  initAudio();
+  playChime();                    // soft greeting chime
   showScreen('cake');
   spawnConfetti(window.innerWidth / 2, window.innerHeight * 0.45, 70);
 });
 
+/* ---- Cake → Blow candles ---- */
 let candlesBlown = false;
 blowBtn.addEventListener('click', () => {
   if (candlesBlown) return;
@@ -1320,32 +1471,61 @@ blowBtn.addEventListener('click', () => {
 
   releaseWishBubble();
 
+  initAudio();
+  playBlowSound();                // realistic "whooosh"
+
   const candles = candlesEl.querySelectorAll('.candle');
   candles.forEach((c, i) => {
     setTimeout(() => {
       c.classList.add('out');
+
       const s = document.createElement('span');
       s.className = 'smoke';
       c.appendChild(s);
       setTimeout(() => s.remove(), 2400);
-    }, i * 160);
+
+      /* tiny puff per candle */
+      if (audioCtx && !muted){
+        const t = audioCtx.currentTime;
+        const o = audioCtx.createOscillator();
+        const g = audioCtx.createGain();
+        o.type = 'sine';
+        o.frequency.setValueAtTime(320 - i * 20, t);
+        o.frequency.exponentialRampToValueAtTime(120, t + 0.2);
+        g.gain.setValueAtTime(0.0001, t);
+        g.gain.exponentialRampToValueAtTime(0.07, t + 0.02);
+        g.gain.exponentialRampToValueAtTime(0.0001, t + 0.22);
+        o.connect(g);
+        g.connect(masterGain);
+        o.start(t);
+        o.stop(t + 0.25);
+      }
+    }, 160 + i * 160);
   });
 
   cakeHint.textContent = 'Yay! Your wish is on its way! ✨';
-  spawnConfetti(window.innerWidth / 2, window.innerHeight * 0.35, 130);
+
+  /* 🎶 Happy Birthday melody + big confetti once candles are out */
+  const celebrateAt = 160 + candles.length * 160 + 450;
+  setTimeout(() => {
+    spawnConfetti(window.innerWidth / 2, window.innerHeight * 0.35, 140);
+    playHappyBirthday();
+  }, celebrateAt);
 
   setTimeout(() => {
     showScreen('gallery');
     revealGallery();
-  }, 1900);
+  }, celebrateAt + 2600);
 });
 
+/* ---- Gallery → Letter ---- */
 letterBtn.addEventListener('click', () => {
   showScreen('letter');
   revealLetter();
   spawnConfetti(window.innerWidth / 2, window.innerHeight * 0.25, 90);
 });
 
+/* ---- Claim biryani coupon ---- */
 claimCouponBtn.addEventListener('click', () => {
   if (claimCouponBtn.classList.contains('claimed')) return;
   claimCouponBtn.textContent = 'Claimed! ✓';
@@ -1353,10 +1533,12 @@ claimCouponBtn.addEventListener('click', () => {
   spawnConfetti(window.innerWidth / 2, window.innerHeight * 0.65, 80);
 });
 
+/* ---- Replay everything ---- */
 replayBtn.addEventListener('click', () => {
   candlesBlown = false;
   blowBtn.disabled = false;
   cakeHint.textContent = 'Take a deep breath and make a wish...';
+
   if (wishInput){
     wishInput.value = '';
     wishInput.placeholder = 'Type your secret wish here... ✨';
@@ -1365,7 +1547,20 @@ replayBtn.addEventListener('click', () => {
     claimCouponBtn.textContent = 'Claim Treat';
     claimCouponBtn.classList.remove('claimed');
   }
+
+  /* reset candles */
   buildCandles();
+
+  /* reset gallery + letter */
+  galleryEl.querySelectorAll('.polaroid').forEach(p => p.classList.remove('show'));
+  letterBtn.classList.remove('show');
+  letterEl.classList.remove('reveal');
+
+  /* clear confetti */
+  particles = [];
+  ctx.clearRect(0, 0, window.innerWidth, window.innerHeight);
+
+  currentScreen = 'letter';   // force transition
   showScreen('welcome');
 });
 </script>
